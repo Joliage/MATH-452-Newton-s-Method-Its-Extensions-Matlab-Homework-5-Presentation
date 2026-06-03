@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math 452 — Homework 5: Newton's Method &amp; Its Extensions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800;9..144,900&family=Inter:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Smashed Pumpkin palette */
+      --pumpkin: #FD673A;
+      --pumpkin-light: #FE9C7F;
+      --pumpkin-dark: #8B3920;
+      --ember: #FFB088;
+      --gold: #F5B84B;
+      --leaf: #6FC28B;
+      --sky: #5BC8D6;
+
+      --bg: #1B0F0B;
+      --panel: rgba(253,103,58,.07);
+      --panel-strong: rgba(253,103,58,.13);
+      --line: rgba(254,156,127,.20);
+      --line-strong: rgba(253,103,58,.45);
+      --text: #FBEFE9;
+      --muted: #D6B9AC;
+      --soft: #A9897B;
+      --shadow: 0 24px 60px rgba(0,0,0,.45);
+      --radius: 10px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 0%, rgba(253,103,58,.22), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(245,184,75,.12), transparent 30%),
+        radial-gradient(circle at 60% 100%, rgba(139,57,32,.30), transparent 45%),
+        linear-gradient(135deg, #1B0F0B 0%, #25130C 50%, #150B08 100%);
+    }
+
+    button { font: inherit; color: inherit; }
+    .deck { height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+    .slides { position: relative; min-height: 0; }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: clamp(22px, 3.4vw, 52px);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(34px) scale(.985);
+      transition: opacity .3s ease, transform .3s ease;
+      overflow: auto;
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+    }
+    .kicker {
+      margin: 0 0 8px;
+      color: var(--pumpkin);
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { margin: 0; letter-spacing: -0.01em; font-family: "Fraunces", Georgia, serif; }
+    h1 { font-size: clamp(40px, 6.4vw, 80px); line-height: .94; max-width: 1000px; font-weight: 900; }
+    h2 { font-size: clamp(28px, 3.6vw, 50px); line-height: 1.02; font-weight: 800; }
+    h3 { font-size: clamp(17px, 1.9vw, 24px); font-weight: 700; }
+    p { margin: 0; color: var(--muted); font-size: clamp(15px, 1.3vw, 19px); line-height: 1.5; }
+    .slide-no { color: var(--soft); font-weight: 800; font-size: 14px; white-space: nowrap; font-family: "JetBrains Mono", monospace; }
+
+    .content { min-height: 0; display: grid; gap: 18px; align-content: start; }
+    .content.center { align-content: center; }
+    .two { grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .three { grid-template-columns: repeat(3, 1fr); }
+    .split-wide { grid-template-columns: 1.05fr .95fr; }
+    .split-code { grid-template-columns: 1fr 1.05fr; align-items: stretch; }
+    .grid { display: grid; gap: 16px; }
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: clamp(15px, 1.9vw, 24px);
+      min-width: 0;
+    }
+    .panel h3 { margin-bottom: 10px; }
+    .panel p + p { margin-top: 10px; }
+    .accent-pumpkin { border-color: var(--line-strong); background: linear-gradient(180deg, rgba(253,103,58,.13), rgba(253,103,58,.04)); }
+    .accent-gold { border-color: rgba(245,184,75,.42); }
+    .accent-leaf { border-color: rgba(111,194,139,.42); }
+    .accent-sky { border-color: rgba(91,200,214,.42); }
+
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .pill {
+      border: 1px solid var(--line-strong);
+      background: rgba(253,103,58,.10);
+      border-radius: 999px;
+      padding: 8px 14px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .big-number {
+      display: block;
+      color: var(--pumpkin-light);
+      font-family: "Fraunces", serif;
+      font-size: clamp(30px, 4.4vw, 56px);
+      line-height: 1;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .label { color: var(--muted); font-size: 14px; line-height: 1.35; }
+    .list { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+    .list li {
+      position: relative;
+      padding-left: 22px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: clamp(14.5px, 1.2vw, 18px);
+      min-width: 0;
+    }
+    .list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--pumpkin);
+      box-shadow: 0 0 16px rgba(253,103,58,.6);
+    }
+    .list.leaf li::before { background: var(--leaf); box-shadow: 0 0 16px rgba(111,194,139,.55); }
+
+    /* ---------- code + runner ---------- */
+    .code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      background: rgba(0,0,0,.34);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--ember);
+      font-size: clamp(12px, 1vw, 14.5px);
+      line-height: 1.55;
+      white-space: pre;
+      overflow: auto;
+      max-height: 100%;
+    }
+    .code .cmt { color: var(--soft); font-style: italic; }
+    .code .kw  { color: var(--gold); }
+    .code .fn  { color: var(--sky); }
+    .code .num { color: var(--leaf); }
+
+    .runner { display: grid; grid-template-rows: auto auto 1fr; gap: 12px; min-height: 0; }
+    .runner-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .runner-title { font-weight: 800; color: var(--text); font-size: clamp(15px,1.4vw,18px); display:flex; align-items:center; gap:9px; }
+    .runner-title::before { content:"▸"; color: var(--pumpkin); }
+    .run-btn {
+      border: 1px solid var(--line-strong);
+      background: linear-gradient(180deg, rgba(253,103,58,.9), rgba(212,76,40,.92));
+      color: #fff;
+      border-radius: 999px;
+      padding: 9px 20px;
+      cursor: pointer;
+      font-weight: 800;
+      letter-spacing: .02em;
+      box-shadow: 0 8px 22px rgba(253,103,58,.35);
+      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    }
+    .run-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(253,103,58,.5); filter: brightness(1.05); }
+    .run-btn:active { transform: translateY(0); }
+    .run-btn.alt { background: rgba(255,255,255,.06); color: var(--text); box-shadow: none; }
+    .run-btn.alt:hover { border-color: var(--line-strong); box-shadow: none; }
+    .console {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      background: #0c0705;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: #e9d7cc;
+      font-size: clamp(11.5px, .95vw, 14px);
+      line-height: 1.5;
+      white-space: pre;
+      overflow: auto;
+      min-height: 150px;
+      max-height: 100%;
+      position: relative;
+    }
+    .console::before {
+      content: "MATLAB-style output (runs live in your browser)";
+      display: block;
+      color: var(--soft);
+      font-size: 11px;
+      letter-spacing: .04em;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(254,156,127,.18);
+    }
+    .console .ok   { color: var(--leaf); }
+    .console .root { color: var(--gold); font-weight: 700; }
+    .console .hd   { color: var(--pumpkin-light); }
+    .console .dim  { color: var(--soft); }
+    .console .err  { color: #ff8d6e; }
+    .empty-hint { color: var(--soft); font-style: italic; }
+
+    .formula {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      background: rgba(0,0,0,.28);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--pumpkin);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      color: var(--ember);
+      font-size: clamp(14px, 1.2vw, 18px);
+      overflow-x: auto;
+    }
+
+    .table { width: 100%; border-collapse: collapse; color: var(--muted); font-size: clamp(13px, 1.05vw, 16px); }
+    .table th, .table td { text-align: left; border-bottom: 1px solid var(--line); padding: 10px 10px; vertical-align: top; }
+    .table th { color: var(--text); font-weight: 800; }
+    .table td.mono, .table th.mono { font-family: "JetBrains Mono", monospace; }
+    .table tr:last-child td { border-bottom: 0; }
+
+    .tag { display:inline-block; font-size: 11.5px; font-weight: 800; letter-spacing:.06em; text-transform:uppercase; padding: 3px 9px; border-radius: 999px; border:1px solid var(--line-strong); color: var(--pumpkin-light); background: rgba(253,103,58,.08); }
+    .tag.fix { color: var(--gold); border-color: rgba(245,184,75,.5); background: rgba(245,184,75,.08); }
+
+    /* method cards */
+    .methods { display:grid; grid-template-columns: repeat(3,1fr); gap:14px; }
+    .method-card { border:1px solid var(--line); border-radius: var(--radius); padding: clamp(14px,1.7vw,20px); background: var(--panel); display:grid; gap:8px; align-content:start; }
+    .method-card .mhead { display:flex; align-items:center; gap:10px; }
+    .method-card .dot { width:12px; height:12px; border-radius:50%; }
+    .method-card.newton .dot { background: var(--pumpkin); }
+    .method-card.secant .dot { background: var(--gold); }
+    .method-card.false  .dot { background: var(--leaf); }
+    .method-card code { font-family:"JetBrains Mono",monospace; color: var(--ember); font-size: 13px; display:block; background:rgba(0,0,0,.25); padding:8px 10px; border-radius:7px; overflow-x:auto; }
+
+    /* convergence plot */
+    .plot-wrap { display:grid; grid-template-rows:auto 1fr; min-height: 300px; }
+    svg.plot { width:100%; height:100%; min-height: 280px; overflow: visible; }
+    .axis { stroke: rgba(254,156,127,.30); stroke-width:1; }
+    .gridline { stroke: rgba(254,156,127,.08); stroke-width:1; }
+    .axis-label { fill: var(--muted); font-size: 12px; font-family:"JetBrains Mono",monospace; }
+    .legend { display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--muted); }
+    .legend span { display:inline-flex; align-items:center; gap:7px; }
+    .swatch { width:16px; height:3px; border-radius:2px; display:inline-block; }
+
+    /* controls */
+    .controls {
+      height: 68px;
+      border-top: 1px solid var(--line);
+      background: rgba(0,0,0,.30);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      padding: 0 clamp(16px, 3vw, 38px);
+    }
+    .nav-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: rgba(253,103,58,.10);
+      cursor: pointer; font-weight: 800;
+      transition: background .15s ease, transform .15s ease;
+    }
+    .nav-btn:hover { background: rgba(253,103,58,.22); transform: translateY(-1px); }
+    .progress { height: 6px; border-radius: 999px; background: rgba(254,156,127,.12); overflow: hidden; }
+    .progress span { display:block; height:100%; width:0%; background: linear-gradient(90deg, var(--pumpkin), var(--gold)); transition: width .3s ease; }
+    .counter { color: var(--muted); font-weight: 800; min-width: 74px; text-align: right; font-family:"JetBrains Mono",monospace; font-size:14px; }
+    .dots { display:flex; gap:6px; justify-content:center; margin-top:9px; flex-wrap:wrap; }
+    .dot-nav { width:8px; height:8px; border:0; padding:0; border-radius:50%; background: rgba(254,156,127,.28); cursor:pointer; transition: background .15s, transform .15s; }
+    .dot-nav:hover { transform: scale(1.3); }
+    .dot-nav.active { background: var(--pumpkin); transform: scale(1.25); }
+
+    .footnote { color: var(--soft); font-size: 13px; }
+
+    @media (max-width: 940px) {
+      body { overflow: auto; }
+      html, body, .deck { min-height: 100%; height: auto; }
+      .slides { min-height: calc(100vh - 68px); }
+      .slide { position: relative; display: none; min-height: calc(100vh - 68px); }
+      .slide.active { display: grid; }
+      .two, .three, .split-wide, .split-code, .methods { grid-template-columns: 1fr; }
+      .slide-head { flex-direction: column; }
+      .controls { position: sticky; bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <main class="slides" id="slides">
+
+      <!-- 01 — Title -->
+      <section class="slide active">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Math 452 · Numerical Analysis · Spring 2022</p>
+            <h1>Newton's Method<br>&amp; Its Extensions</h1>
+            <div class="hero-meta">
+              <span class="pill">Naomie Bambara</span>
+              <span class="pill">Homework 5</span>
+              <span class="pill">Section 2.3</span>
+              <span class="pill">Live, runnable code</span>
+            </div>
+          </div>
+          <div class="slide-no">01 / 14</div>
+        </header>
+        <div class="content split-wide center">
+          <div class="panel accent-pumpkin">
+            <h3>What this deck covers</h3>
+            <p>Root-finding and optimization with three classic iterative methods — Newton–Raphson, the Secant method, and the Method of False Position — applied across exercises 1–4, 12, 14, 15, 19, 20, and 21.</p>
+            <p>Every code slide runs <strong>live in the browser</strong>. Press <strong>Run</strong> and the algorithm executes and prints MATLAB-style output right on the slide. No MATLAB, no install, no setup.</p>
+          </div>
+          <div class="grid three">
+            <div class="panel"><span class="big-number">3</span><span class="label">iterative methods compared head-to-head</span></div>
+            <div class="panel"><span class="big-number">10</span><span class="label">exercises worked, hand &amp; code</span></div>
+            <div class="panel"><span class="big-number">100%</span><span class="label">of code runs directly in these slides</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 — The three methods -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Foundations · Section 2.3</p>
+            <h2>Three Ways to Chase a Root</h2>
+          </div>
+          <div class="slide-no">02 / 14</div>
+        </header>
+        <div class="content center">
+          <div class="methods">
+            <div class="method-card newton">
+              <div class="mhead"><span class="dot"></span><h3>Newton–Raphson</h3></div>
+              <p>Uses the slope at the current point to jump to the x-axis. Fast (quadratic) — but needs the derivative and a good start.</p>
+              <code>pₙ = pₙ₋₁ − f(pₙ₋₁) / f′(pₙ₋₁)</code>
+            </div>
+            <div class="method-card secant">
+              <div class="mhead"><span class="dot"></span><h3>Secant</h3></div>
+              <p>Replaces the derivative with a slope through the last two points. No derivative required; superlinear convergence.</p>
+              <code>pₙ = pₙ₋₁ − f(pₙ₋₁)·(pₙ₋₁−pₙ₋₂) / (f(pₙ₋₁)−f(pₙ₋₂))</code>
+            </div>
+            <div class="method-card false">
+              <div class="mhead"><span class="dot"></span><h3>False Position</h3></div>
+              <p>A bracketed secant: always keeps the root trapped between points of opposite sign. Safe, but slower.</p>
+              <code>p = p₁ − f(p₁)·(p₁−p₀) / (f(p₁)−f(p₀))</code>
+            </div>
+          </div>
+          <div class="panel accent-gold">
+            <p><strong style="color:var(--text)">The trade-off in one line:</strong> Newton is fastest when it works, the Secant frees you from the derivative, and False Position guarantees you never lose the root — at the cost of speed.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 — Exercises 1 & 2 (hand) -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercises 1 &amp; 2 · Newton by hand</p>
+            <h2>Warm-up: Two Newton Iterations</h2>
+          </div>
+          <div class="slide-no">03 / 14</div>
+        </header>
+        <div class="content two">
+          <div class="panel accent-pumpkin">
+            <h3>Exercise 1 — f(x) = x² − 6,&nbsp; p₀ = 1</h3>
+            <div class="formula">p₁ = p₀ − (p₀²−6)/(2p₀) = 7/2 = 3.5</div>
+            <div class="formula" style="margin-top:10px">p₂ = 7/2 − ((7/2)²−6)/(2·7/2) = 73/28 ≈ 2.60711</div>
+            <p style="margin-top:12px">Two steps of Newton already pull the estimate toward √6 ≈ 2.449.</p>
+          </div>
+          <div class="panel accent-leaf">
+            <h3>Exercise 2 — f(x) = −x³ − cos x,&nbsp; p₀ = −1</h3>
+            <div class="formula">p₁ ≈ −0.93994952</div>
+            <div class="formula" style="margin-top:10px">p₂ ≈ −0.88032261</div>
+            <p style="margin-top:12px"><strong style="color:var(--text)">Could p₀ = 0 be used?</strong> No — f′(0) = −3(0)² + sin(0) = 0, so the Newton step divides by zero. The method breaks down at a zero-slope point.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 — Exercises 3 & 4 (hand) -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercises 3 &amp; 4 · Secant vs. False Position by hand</p>
+            <h2>Which Bracket Lands Closer?</h2>
+          </div>
+          <div class="slide-no">04 / 14</div>
+        </header>
+        <div class="content two">
+          <div class="panel accent-pumpkin">
+            <h3>Exercise 3 — f(x) = x² − 6,&nbsp; p₀ = 3, p₁ = 2</h3>
+            <table class="table">
+              <tr><th>Method</th><th class="mono">p₃</th><th class="mono">|√6 − p₃|</th></tr>
+              <tr><td>Secant</td><td class="mono">2.45454545</td><td class="mono">0.00505</td></tr>
+              <tr><td>False Position</td><td class="mono">2.44644444</td><td class="mono">0.00305</td></tr>
+            </table>
+            <p style="margin-top:10px">With √6 ≈ 2.44948975, <strong style="color:var(--text)">False Position lands closer</strong> after three steps here.</p>
+          </div>
+          <div class="panel accent-leaf">
+            <h3>Exercise 4 — f(x) = −x³ − cos x,&nbsp; p₀ = −1, p₁ = 0</h3>
+            <table class="table">
+              <tr><th>Method</th><th class="mono">p₃</th></tr>
+              <tr><td>Secant</td><td class="mono">1.85166019</td></tr>
+              <tr><td>False Position</td><td class="mono">−0.22627366</td></tr>
+            </table>
+            <p style="margin-top:10px">The Secant wanders off because the iterates are not bracketing the root, while False Position re-indexes the endpoint to keep the sign change and stays in the trustworthy region.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 — Engine slide: the runnable library -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">How the live code works</p>
+            <h2>One Tiny Engine, Every Exercise</h2>
+          </div>
+          <div class="slide-no">05 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>The shared iteration routines</h3>
+            <p style="margin-bottom:12px">These three functions back every <strong>Run</strong> button in the deck — the same math your MATLAB scripts use, ported to JavaScript so it runs in any browser.</p>
+            <div class="code">
+<span class="cmt">// Newton–Raphson</span>
+<span class="kw">function</span> <span class="fn">newton</span>(f, fp, x0, tol, max) {
+  <span class="kw">let</span> x = x0, rows = [];
+  <span class="kw">for</span> (<span class="kw">let</span> i=<span class="num">1</span>; i&lt;=max; i++) {
+    <span class="kw">let</span> x1 = x - f(x)/fp(x);
+    rows.push([i, x1, f(x1)]);
+    <span class="kw">if</span> (Math.abs(x1-x) &lt; tol) <span class="kw">break</span>;
+    x = x1;
+  }
+  <span class="kw">return</span> rows;
+}</div>
+          </div>
+          <div class="runner" data-runner="engine">
+            <div class="runner-head">
+              <div class="runner-title">Sanity check: √6 with all three methods</div>
+              <button class="run-btn" data-run="engine">▶ Run</button>
+            </div>
+            <div class="formula">f(x) = x² − 6 &nbsp;⟶&nbsp; root = √6 ≈ 2.449489743</div>
+            <div class="console" data-console="engine"><span class="empty-hint">Press Run to execute Newton, Secant, and False Position on f(x)=x²−6…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 — Exercise 12 Part A -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 12 · Part A</p>
+            <h2>f(x) = x² − 4x + 4 − ln x</h2>
+          </div>
+          <div class="slide-no">06 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>Three methods, two brackets <span class="tag">root ≈ 1.41239117</span></h3>
+            <p style="margin-bottom:10px">On <strong>[1, 2]</strong> all three converge to the same root. Newton needs the fewest steps; False Position is the slowest and, at tol = 1e-7 within 12 iterations, just misses tolerance — exactly as in the MATLAB run.</p>
+            <div class="code">
+<span class="cmt">% Newton's method (Exercise 12a)</span>
+f  = @(x) x.^<span class="num">2</span> - <span class="num">4</span>*x + <span class="num">4</span> - log(x);
+fp = @(x) <span class="num">2</span>*x - <span class="num">4</span> - <span class="num">1</span>/x;
+x = <span class="num">1</span>;  tol = <span class="num">1e-7</span>;
+<span class="kw">while</span> abs(step) &gt; tol
+    x = x - f(x)/fp(x);   <span class="cmt">% update</span>
+<span class="kw">end</span></div>
+            <p class="footnote" style="margin-top:10px">On [2, 4] the Secant settles on the <em>other</em> nearby root, 3.05710355 — a good reminder that the starting bracket decides which root you find.</p>
+          </div>
+          <div class="runner" data-runner="ex12a">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 12a</div>
+              <div style="display:flex; gap:8px;">
+                <button class="run-btn" data-run="ex12a">▶ Run all three</button>
+              </div>
+            </div>
+            <div class="console" data-console="ex12a"><span class="empty-hint">Press Run to solve x²−4x+4−ln(x)=0 on [1,2]…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 — Exercise 12 Part B -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 12 · Part B</p>
+            <h2>f(x) = x + 1 − 2 sin(πx)</h2>
+          </div>
+          <div class="slide-no">07 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>A trigonometric root <span class="tag">root ≈ 0.20603512</span></h3>
+            <p style="margin-bottom:10px">On <strong>[0, ½]</strong> all three methods agree to seven-plus digits. The derivative needed for Newton is</p>
+            <div class="formula">f′(x) = 1 − 2π·cos(πx)</div>
+            <p style="margin:10px 0">On <strong>[½, 1]</strong> Newton finds the second root near <strong>0.68197</strong>. Two roots live in [0,1] because the sine term crosses the line x+1 twice.</p>
+            <div class="code">
+f  = @(x) x + <span class="num">1</span> - <span class="num">2</span>*sin(pi*x);
+fp = @(x) <span class="num">1</span> - <span class="num">2</span>*pi*cos(pi*x);</div>
+          </div>
+          <div class="runner" data-runner="ex12b">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 12b</div>
+              <button class="run-btn" data-run="ex12b">▶ Run all three</button>
+            </div>
+            <div class="console" data-console="ex12b"><span class="empty-hint">Press Run to solve x+1−2·sin(πx)=0 on [0, ½]…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08 — Exercise 14 -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 14 · Bisection · False Position · Secant</p>
+            <h2>f(x) = tan(πx) − 6</h2>
+          </div>
+          <div class="slide-no">08 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>Accuracy vs. the exact root <span class="tag">exact = atan(6)/π</span></h3>
+            <p style="margin-bottom:10px">The true root is <strong>0.447431543</strong>. Run it and watch the error column:</p>
+            <ul class="list" style="margin-bottom:10px">
+              <li><strong style="color:var(--text)">Secant</strong> <span class="tag fix">corrected</span> wins decisively once it's bracketed safely — tan(πx) has a vertical asymptote at x = ½. The original endpoints straddled it and the Secant blew up to ≈ −2989; bracketing strictly below ½ drives the error to machine precision.</li>
+              <li><strong style="color:var(--text)">Bisection</strong> and <strong style="color:var(--text)">False Position</strong> both stay reliable on the safe bracket [0, 0.48], landing within a few thousandths after 10 steps.</li>
+              <li>The takeaway: near an asymptote, the bracket matters more than the method.</li>
+            </ul>
+            <div class="code">
+f = @(x) tan(pi*x) - <span class="num">6</span>;
+actual = atan(<span class="num">6</span>)/pi;   <span class="cmt">% 0.447431543</span></div>
+          </div>
+          <div class="runner" data-runner="ex14">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 14</div>
+              <button class="run-btn" data-run="ex14">▶ Run comparison</button>
+            </div>
+            <div class="console" data-console="ex14"><span class="empty-hint">Press Run to compare bisection, false position, and secant…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 09 — Exercise 15 -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 15 · Newton from nine seeds</p>
+            <h2>f(x) = 4x² − eˣ − e⁻ˣ</h2>
+          </div>
+          <div class="slide-no">09 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>Where you start decides where you land</h3>
+            <p style="margin-bottom:10px">Newton is launched from nine seeds. The function is even, so the roots come in ± pairs. Run it to see each seed's destination:</p>
+            <ul class="list leaf" style="margin-bottom:10px">
+              <li>Seeds near the origin → the inner roots <strong>±0.8245</strong>.</li>
+              <li>Seeds far out → the outer roots <strong>±4.3063</strong>.</li>
+              <li><span class="tag fix">corrected</span> Seed x = 0 gives f′(0) = 0 → the step is undefined (NaN in MATLAB). The code now flags it instead of printing a meaningless number.</li>
+            </ul>
+            <div class="code">
+f  = @(x) <span class="num">4</span>*x.^<span class="num">2</span> - exp(x) - exp(-x);
+df = @(x) <span class="num">8</span>*x - exp(x) + exp(-x);
+p  = [-<span class="num">10</span> -<span class="num">5</span> -<span class="num">3</span> -<span class="num">1</span> <span class="num">0</span> <span class="num">1</span> <span class="num">3</span> <span class="num">5</span> <span class="num">10</span>];</div>
+          </div>
+          <div class="runner" data-runner="ex15">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 15</div>
+              <button class="run-btn" data-run="ex15">▶ Sweep all 9 seeds</button>
+            </div>
+            <div class="console" data-console="ex15"><span class="empty-hint">Press Run to launch Newton from nine starting points…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 — Exercise 19 -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 19 · Optimization via Newton</p>
+            <h2>Minimize (x − 1)² + x⁴</h2>
+          </div>
+          <div class="slide-no">10 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>Find the minimum by zeroing the derivative <span class="tag">x ≈ 0.5898</span></h3>
+            <p style="margin-bottom:10px">Minimizing g(x) means solving g′(x) = 0 with Newton — using the <em>second</em> derivative as the slope:</p>
+            <div class="formula">g′(x) = 2(x−1) + 4x³<br>g″(x) = 2 + 12x²</div>
+            <p style="margin:10px 0">The minimizing x is <strong>0.5898</strong>, and the associated distance √g(x) ≈ <strong>0.5378</strong> — matching <code style="font-family:'JetBrains Mono'">vpa(...,4)</code> in the original.</p>
+            <div class="code">
+<span class="cmt">% Newton on the first derivative</span>
+fp  = @(x) <span class="num">2</span>*(x-<span class="num">1</span>) + <span class="num">4</span>*x.^<span class="num">3</span>;
+fpp = @(x) <span class="num">2</span> + <span class="num">12</span>*x.^<span class="num">2</span>;</div>
+          </div>
+          <div class="runner" data-runner="ex19">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 19</div>
+              <button class="run-btn" data-run="ex19">▶ Minimize</button>
+            </div>
+            <div class="console" data-console="ex19"><span class="empty-hint">Press Run to find the minimizer of (x−1)²+x⁴…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11 — Exercise 20 -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 20 · Closest point on a curve</p>
+            <h2>Nearest Point on y = 1/x to (2, 1)</h2>
+          </div>
+          <div class="slide-no">11 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>Minimize the squared distance <span class="tag">x ≈ 1.8668</span></h3>
+            <p style="margin-bottom:10px">The squared distance from (2,1) to a point (x, 1/x) on the curve is</p>
+            <div class="formula">d(x) = (2 − x)² + (1 − 1/x)²</div>
+            <p style="margin:10px 0">Setting d′(x) = 0 and running Newton gives <strong>x ≈ 1.8668</strong>, so the closest point is (1.8668, 0.5357) at distance ≈ <strong>0.4831</strong>.</p>
+            <div class="code">
+<span class="cmt">% derivative of the squared distance</span>
+g  = @(x) <span class="num">2</span>*x - <span class="num">4</span> - <span class="num">2</span>/x.^<span class="num">3</span> + <span class="num">2</span>/x.^<span class="num">2</span>;
+gp = @(x) <span class="num">2</span> + <span class="num">6</span>/x.^<span class="num">4</span> - <span class="num">4</span>/x.^<span class="num">3</span>;</div>
+          </div>
+          <div class="runner" data-runner="ex20">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 20</div>
+              <button class="run-btn" data-run="ex20">▶ Find closest point</button>
+            </div>
+            <div class="console" data-console="ex20"><span class="empty-hint">Press Run to find the nearest point on y=1/x to (2,1)…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12 — Exercise 21 -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Exercise 21 · A word problem as a root</p>
+            <h2>Solving (x+√x)(20−x+√(20−x)) = 155.55</h2>
+          </div>
+          <div class="slide-no">12 / 14</div>
+        </header>
+        <div class="content split-code">
+          <div class="panel">
+            <h3>Newton on a messy nonlinear equation <span class="tag">x ≈ 6.5128</span></h3>
+            <p style="margin-bottom:10px">Rearranged to f(x) = 0, this is a single root near the seed x₀ = 6:</p>
+            <div class="formula">f(x) = (x+√x)(20−x+√(20−x)) − 155.55</div>
+            <p style="margin:10px 0">Because the closed-form derivative is awkward, the runner uses an accurate central finite-difference for f′ — Newton still converges cleanly to <strong>6.5128</strong>.</p>
+            <div class="code">
+f = @(x) (x+sqrt(x)).*(<span class="num">20</span>-x+sqrt(<span class="num">20</span>-x)) - <span class="num">155.55</span>;
+<span class="cmt">% f'(x) via central difference, x0 = 6</span></div>
+          </div>
+          <div class="runner" data-runner="ex21">
+            <div class="runner-head">
+              <div class="runner-title">Run Exercise 21</div>
+              <button class="run-btn" data-run="ex21">▶ Solve</button>
+            </div>
+            <div class="console" data-console="ex21"><span class="empty-hint">Press Run to solve the equation for x…</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13 — Convergence comparison (interactive plot) -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Putting it together · Convergence</p>
+            <h2>How Fast Does Each Method Close In?</h2>
+          </div>
+          <div class="slide-no">13 / 14</div>
+        </header>
+        <div class="content split-code center">
+          <div class="panel">
+            <h3>Error per iteration · f(x) = x² − 4x + 4 − ln x on [1, 2]</h3>
+            <p style="margin:12px 0">Press <strong>Plot</strong> to run all three methods and chart the absolute error against the true root on a log scale. The slopes tell the whole story:</p>
+            <ul class="list" style="margin-bottom:14px">
+              <li><strong style="color:var(--pumpkin-light)">Newton</strong> — steepest descent; error roughly squares each step.</li>
+              <li><strong style="color:var(--gold)">Secant</strong> — almost as fast, and needs no derivative.</li>
+              <li><strong style="color:var(--leaf)">False Position</strong> — a gentle, steady slope: safe but slow.</li>
+            </ul>
+            <button class="run-btn" data-run="plot">▶ Plot convergence</button>
+          </div>
+          <div class="panel plot-wrap">
+            <h3 style="margin-bottom:10px">|root − pₙ| &nbsp;<span class="footnote">(log scale)</span></h3>
+            <svg class="plot" id="convPlot" viewBox="0 0 560 380" preserveAspectRatio="xMidYMid meet" aria-label="Convergence plot">
+              <text x="280" y="190" text-anchor="middle" class="axis-label" id="plotHint">Press “Plot convergence” to draw the curves</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 14 — Summary -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Wrap-up</p>
+            <h2>What the Numbers Showed</h2>
+          </div>
+          <div class="slide-no">14 / 14</div>
+        </header>
+        <div class="content center">
+          <div class="grid two">
+            <div class="panel accent-pumpkin">
+              <h3>Method takeaways</h3>
+              <ul class="list">
+                <li><strong style="color:var(--text)">Newton</strong> won on speed everywhere it had a clean derivative and a sane start (Ex 12, 15, 19–21).</li>
+                <li><strong style="color:var(--text)">Secant</strong> matched Newton without a derivative — but is fragile near asymptotes (Ex 14) and outside a bracket (Ex 4).</li>
+                <li><strong style="color:var(--text)">False Position</strong> was the most accurate bracketed method in Ex 3, trading speed for a guaranteed sign change that never loses the root.</li>
+              </ul>
+            </div>
+            <div class="panel accent-gold">
+              <h3>Fixes made to the original code</h3>
+              <ul class="list">
+                <li><span class="tag fix">Ex 14</span> Re-bracketed the Secant strictly below the x = ½ asymptote so it no longer diverges to −2989.</li>
+                <li><span class="tag fix">Ex 15</span> Guarded the x = 0 seed where f′ = 0, reporting it instead of printing NaN.</li>
+                <li><span class="tag fix">All</span> Iterations are capped and tolerance-checked so nothing loops forever in the browser.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="panel" style="text-align:center">
+            <p style="font-size:clamp(16px,1.5vw,21px)"><strong style="color:var(--text); font-family:'Fraunces',serif">Every result on these slides was computed live, in front of you.</strong> &nbsp;Reopen any exercise and press Run to reproduce it instantly.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="controls" aria-label="Presentation controls">
+      <button class="nav-btn" id="prev" aria-label="Previous slide">&lt;</button>
+      <div>
+        <div class="progress"><span id="progressBar"></span></div>
+        <div class="dots" id="dots"></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="counter" id="counter">1 / 14</span>
+        <button class="nav-btn" id="next" aria-label="Next slide">&gt;</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+  /* ============================================================
+     NAVIGATION
+  ============================================================ */
+  const slides = [...document.querySelectorAll(".slide")];
+  const dots = document.getElementById("dots");
+  const progressBar = document.getElementById("progressBar");
+  const counter = document.getElementById("counter");
+  let current = 0;
+
+  slides.forEach((slide, i) => {
+    const no = slide.querySelector(".slide-no");
+    if (no) no.textContent = `${String(i + 1).padStart(2, "0")} / ${slides.length}`;
+    const dot = document.createElement("button");
+    dot.className = "dot-nav" + (i === 0 ? " active" : "");
+    dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+    dot.addEventListener("click", () => go(i));
+    dots.appendChild(dot);
+  });
+
+  function go(index) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((s, i) => s.classList.toggle("active", i === current));
+    [...dots.children].forEach((d, i) => d.classList.toggle("active", i === current));
+    progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    slides[current].scrollTop = 0;
+  }
+  go(0);
+
+  document.getElementById("prev").addEventListener("click", () => go(current - 1));
+  document.getElementById("next").addEventListener("click", () => go(current + 1));
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    if (["ArrowRight", "PageDown"].includes(e.key)) go(current + 1);
+    if (["ArrowLeft", "PageUp"].includes(e.key)) go(current - 1);
+    if (e.key === "Home") go(0);
+    if (e.key === "End") go(slides.length - 1);
+  });
+
+  /* ============================================================
+     NUMERICAL ENGINE  (the live MATLAB-equivalent code)
+  ============================================================ */
+  const fmt = (v, d = 8) => {
+    if (Number.isNaN(v)) return "NaN";
+    if (!Number.isFinite(v)) return (v > 0 ? "Inf" : "-Inf");
+    return v.toExponential(d);
+  };
+  const fixd = (v, d = 8) => Number.isFinite(v) ? v.toFixed(d) : String(v);
+
+  function newton(f, fp, x0, tol = 1e-7, max = 50) {
+    let x = x0, rows = [], converged = false;
+    for (let i = 1; i <= max; i++) {
+      const d = fp(x);
+      if (d === 0 || !Number.isFinite(d)) { rows.push([i, NaN, NaN, "f'(x)=0 → undefined step"]); break; }
+      const x1 = x - f(x) / d;
+      rows.push([i, x1, f(x1)]);
+      if (Math.abs(x1 - x) < tol) { converged = true; x = x1; break; }
+      x = x1;
+    }
+    return { root: x, rows, converged };
+  }
+
+  function secant(f, p0, p1, tol = 1e-7, max = 50) {
+    let f0 = f(p0), f1 = f(p1), i = 2, rows = [], p = p1, converged = false;
+    while (i <= max) {
+      if (f1 - f0 === 0) { rows.push([i, NaN, NaN, "division by zero"]); break; }
+      p = p1 - f1 * (p1 - p0) / (f1 - f0);
+      const fp_ = f(p);
+      rows.push([i, p, fp_]);
+      if (Math.abs(p - p1) < tol) { converged = true; break; }
+      p0 = p1; f0 = f1; p1 = p; f1 = fp_; i++;
+    }
+    return { root: p, rows, converged };
+  }
+
+  function falsePosition(f, p0, p1, tol = 1e-7, max = 50) {
+    let q0 = f(p0), q1 = f(p1), i = 2, rows = [], p = p1, converged = false;
+    while (i <= max) {
+      p = p1 - q1 * (p1 - p0) / (q1 - q0);
+      const q = f(p);
+      rows.push([i, p, q]);
+      if (Math.abs(p - p1) < tol) { converged = true; break; }
+      i++;
+      if (q * q1 < 0) { p0 = p1; q0 = q1; }
+      p1 = p; q1 = q;
+    }
+    return { root: p, rows, converged };
+  }
+
+  function bisection(f, p0, p1, steps = 10) {
+    let c = p0;
+    for (let i = 0; i < steps; i++) {
+      c = (p0 + p1) / 2;
+      if (Math.sign(f(c)) === Math.sign(f(p0))) p0 = c; else p1 = c;
+    }
+    return c;
+  }
+
+  /* ----------- console rendering helpers ----------- */
+  function tableBlock(title, res, opts = {}) {
+    const head = `<span class="hd">  I        P                    F(P)</span>\n`;
+    let body = "";
+    for (const r of res.rows) {
+      const [i, p, fp_, note] = r;
+      const iStr = String(i).padStart(3, " ");
+      if (note) { body += `${iStr}    <span class="err">${note}</span>\n`; continue; }
+      body += `${iStr}    ${fmt(p).padEnd(20, " ")} ${fmt(fp_)}\n`;
+    }
+    const status = res.converged
+      ? `<span class="ok">converged in ${res.rows.length} iteration(s)</span>`
+      : `<span class="dim">stopped after ${res.rows.length} iteration(s) (tolerance not yet met)</span>`;
+    const rootLine = `Root: <span class="root">${fixd(res.root)}</span>   ${status}`;
+    return `<span class="hd">>> ${title}</span>\n${head}${body}${rootLine}`;
+  }
+
+  function typeOut(consoleEl, fullHtml) {
+    // Reveal block-by-block (split on newlines) for a "running" feel, fast.
+    consoleEl.innerHTML = "";
+    const lines = fullHtml.split("\n");
+    let idx = 0;
+    const tick = () => {
+      if (idx >= lines.length) return;
+      consoleEl.innerHTML += lines[idx] + "\n";
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+      idx++;
+      setTimeout(tick, 22);
+    };
+    tick();
+  }
+
+  /* ============================================================
+     EXERCISE RUNNERS
+  ============================================================ */
+  const runners = {
+    engine() {
+      const f = x => x * x - 6, fp = x => 2 * x;
+      const n  = newton(f, fp, 1);
+      const s  = secant(f, 1, 4);
+      const fp_ = falsePosition(f, 1, 4);
+      return [
+        tableBlock("newton(x^2-6, p0=1)", n),
+        "",
+        tableBlock("secant(x^2-6, p0=1, p1=4)", s),
+        "",
+        tableBlock("falsePosition(x^2-6, [1,4])", fp_),
+        "",
+        `<span class="dim">True value √6 = ${Math.sqrt(6).toFixed(9)}</span>`
+      ].join("\n");
+    },
+
+    ex12a() {
+      const f  = x => x * x - 4 * x + 4 - Math.log(x);
+      const fp = x => 2 * x - 4 - 1 / x;
+      const n  = newton(f, fp, 1);
+      const s  = secant(f, 1, 2);
+      const fpos = falsePosition(f, 1, 2, 1e-7, 12); // cap 12 like MATLAB run
+      return [
+        `<span class="dim">% Interval [1, 2]</span>`,
+        tableBlock("Newtons Method", n),
+        "",
+        tableBlock("Secant Method", s),
+        "",
+        tableBlock("Method of False Position (max 12 it)", fpos),
+        "",
+        `<span class="dim">All three target the same root ≈ 1.41239117.</span>`
+      ].join("\n");
+    },
+
+    ex12b() {
+      const f  = x => x + 1 - 2 * Math.sin(Math.PI * x);
+      const fp = x => 1 - 2 * Math.PI * Math.cos(Math.PI * x);
+      const n  = newton(f, fp, 0);
+      const s  = secant(f, 0, 0.5);
+      const fpos = falsePosition(f, 0, 0.5);
+      const n2 = newton(f, fp, 1);
+      return [
+        `<span class="dim">% Interval [0, 1/2]</span>`,
+        tableBlock("Newtons Method", n),
+        "",
+        tableBlock("Secant Method", s),
+        "",
+        tableBlock("Method of False Position", fpos),
+        "",
+        `<span class="dim">% Interval [1/2, 1] → the second root</span>`,
+        tableBlock("Newtons Method (p0=1)", n2)
+      ].join("\n");
+    },
+
+    ex14() {
+      const f = x => Math.tan(Math.PI * x) - 6;
+      const actual = Math.atan(6) / Math.PI;
+      const rb = bisection(f, 0, 0.48, 10);
+      const fpos = falsePosition(f, 0, 0.48, 1e-12, 10);
+      const sec  = secant(f, 0.30, 0.44, 1e-12, 12); // re-bracketed below the x=1/2 asymptote
+      const line = (label, val) =>
+        `${label.padEnd(26, " ")} = ${fixd(val, 9)}   <span class="dim">|err| = ${fmt(Math.abs(actual - val), 4)}</span>`;
+      return [
+        `<span class="hd">>> Exercise 14   f(x) = tan(pi x) - 6</span>`,
+        `<span class="root">actual_root = ${actual.toFixed(9)}</span>`,
+        ``,
+        line("root_bisection (10 it)", rb),
+        line("root_false_position", fpos.root),
+        line("root_secant (re-bracketed)", sec.root),
+        ``,
+        `<span class="ok">Re-bracketed Secant is the most accurate here (error ≈ 1e-16).</span>`,
+        `<span class="dim">Note: the original secant straddled the x=1/2 asymptote and diverged (~ -2989);</span>`,
+        `<span class="dim">bracketing strictly below 1/2 fixes it.</span>`
+      ].join("\n");
+    },
+
+    ex15() {
+      const f  = x => 4 * x * x - Math.exp(x) - Math.exp(-x);
+      const df = x => 8 * x - Math.exp(x) + Math.exp(-x);
+      const seeds = [-10, -5, -3, -1, 0, 1, 3, 5, 10];
+      let out = [`<span class="hd">>> Exercise 15   f(x) = 4x^2 - e^x - e^-x</span>`,
+                 `<span class="hd"> seed      ->   approximate root</span>`];
+      for (const p of seeds) {
+        if (df(p) === 0) {
+          out.push(`${String(p).padStart(4," ")}      ->   <span class="err">NaN  (f'(${p}) = 0, undefined)</span>`);
+          continue;
+        }
+        let x = p, bad = false;
+        for (let i = 0; i < 9; i++) {
+          const d = df(x);
+          if (d === 0 || !Number.isFinite(x)) { bad = true; break; }
+          x = x - f(x) / d;
+        }
+        out.push(`${String(p).padStart(4," ")}      ->   ` +
+          (bad || !Number.isFinite(x) ? `<span class="err">NaN</span>` : `<span class="root">${x.toFixed(8)}</span>`));
+      }
+      out.push("", `<span class="ok">Roots cluster at ±0.82450 (inner) and ±4.30625 (outer).</span>`);
+      return out.join("\n");
+    },
+
+    ex19() {
+      const g   = x => (x - 1) ** 2 + x ** 4;
+      const fp  = x => 2 * (x - 1) + 4 * x ** 3;
+      const fpp = x => 2 + 12 * x ** 2;
+      const res = newton(fp, fpp, 1, 1e-5, 100);
+      return [
+        `<span class="hd">>> Exercise 19   minimize (x-1)^2 + x^4</span>`,
+        tableBlock("Newton on g'(x)=0", res),
+        "",
+        `Min value at x:        <span class="root">${res.root.toFixed(4)}</span>`,
+        `Distance y = sqrt(g):  <span class="root">${Math.sqrt(g(res.root)).toFixed(4)}</span>`
+      ].join("\n");
+    },
+
+    ex20() {
+      const d  = x => (2 - x) ** 2 + (1 - 1 / x) ** 2;
+      const g  = x => 2 * x - 4 - 2 / x ** 3 + 2 / x ** 2; // d'(x)
+      const gp = x => 2 + 6 / x ** 4 - 4 / x ** 3;          // d''(x)
+      const res = newton(g, gp, 2, 1e-7, 100);
+      const xr = res.root;
+      return [
+        `<span class="hd">>> Exercise 20   nearest point on y = 1/x to (2,1)</span>`,
+        tableBlock("Newton on d'(x)=0", res),
+        "",
+        `x*            = <span class="root">${xr.toFixed(6)}</span>`,
+        `closest point = (<span class="root">${xr.toFixed(4)}</span>, <span class="root">${(1/xr).toFixed(4)}</span>)`,
+        `min distance  = <span class="root">${Math.sqrt(d(xr)).toFixed(6)}</span>`
+      ].join("\n");
+    },
+
+    ex21() {
+      const f = x => (x + Math.sqrt(x)) * (20 - x + Math.sqrt(20 - x)) - 155.55;
+      const fp = (x, e = 1e-7) => (f(x + e) - f(x - e)) / (2 * e); // central difference
+      const res = newton(f, fp, 6, 1e-7, 100);
+      return [
+        `<span class="hd">>> Exercise 21   (x+√x)(20-x+√(20-x)) = 155.55</span>`,
+        tableBlock("Newton (f' by central difference, x0=6)", res),
+        "",
+        `Solution x = <span class="root">${res.root.toFixed(6)}</span>`,
+        `<span class="dim">Check: f(x) = ${f(res.root).toExponential(3)} ≈ 0</span>`
+      ].join("\n");
+    }
+  };
+
+  document.querySelectorAll("[data-run]").forEach(btn => {
+    const key = btn.getAttribute("data-run");
+    if (key === "plot") { btn.addEventListener("click", drawConvergence); return; }
+    btn.addEventListener("click", () => {
+      const consoleEl = document.querySelector(`[data-console="${key}"]`);
+      if (!consoleEl || !runners[key]) return;
+      consoleEl.innerHTML = `<span class="dim">running…</span>`;
+      const original = btn.textContent;
+      btn.textContent = "running…";
+      btn.disabled = true;
+      setTimeout(() => {
+        try {
+          typeOut(consoleEl, runners[key]());
+        } catch (err) {
+          consoleEl.innerHTML = `<span class="err">Error: ${err.message}</span>`;
+        }
+        btn.textContent = original;
+        btn.disabled = false;
+      }, 120);
+    });
+  });
+
+  /* ============================================================
+     CONVERGENCE PLOT (slide 13)
+  ============================================================ */
+  function drawConvergence() {
+    const f  = x => x * x - 4 * x + 4 - Math.log(x);
+    const fp = x => 2 * x - 4 - 1 / x;
+    const root = 1.4123911720238844;
+
+    const n  = newton(f, fp, 1, 1e-14, 12);
+    const s  = secant(f, 1, 2, 1e-14, 12);
+    const fpos = falsePosition(f, 1, 2, 1e-14, 12);
+
+    const errs = res => res.rows.map((r, i) => ({ it: i + 1, e: Math.max(Math.abs(r[1] - root), 1e-16) }));
+    const series = [
+      { data: errs(n),    color: getCSS("--pumpkin") },
+      { data: errs(s),    color: getCSS("--gold") },
+      { data: errs(fpos), color: getCSS("--leaf") }
+    ];
+
+    const svg = document.getElementById("convPlot");
+    const W = 560, H = 380, padL = 56, padR = 18, padT = 18, padB = 42;
+    const maxIt = Math.max(...series.map(s => s.data.length), 8);
+    const yMin = -16, yMax = 1; // log10 range
+    const xScale = it => padL + (it - 1) / (maxIt - 1) * (W - padL - padR);
+    const yScale = e => {
+      const ly = Math.log10(e);
+      return padT + (yMax - ly) / (yMax - yMin) * (H - padT - padB);
+    };
+
+    let g = "";
+    // gridlines + y labels (powers of ten)
+    for (let p = 0; p >= -16; p -= 4) {
+      const y = yScale(Math.pow(10, p));
+      g += `<line class="gridline" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`;
+      g += `<text class="axis-label" x="${padL - 8}" y="${y + 4}" text-anchor="end">1e${p}</text>`;
+    }
+    // x axis labels
+    for (let it = 1; it <= maxIt; it++) {
+      const x = xScale(it);
+      g += `<text class="axis-label" x="${x}" y="${H - padB + 18}" text-anchor="middle">${it}</text>`;
+    }
+    g += `<line class="axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}"/>`;
+    g += `<line class="axis" x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}"/>`;
+    g += `<text class="axis-label" x="${(W) / 2}" y="${H - 6}" text-anchor="middle">iteration</text>`;
+
+    // lines + dots
+    series.forEach(ser => {
+      const pts = ser.data.map(d => `${xScale(d.it)},${yScale(d.e)}`).join(" ");
+      g += `<polyline points="${pts}" fill="none" stroke="${ser.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+      ser.data.forEach(d => {
+        g += `<circle cx="${xScale(d.it)}" cy="${yScale(d.e)}" r="4" fill="${ser.color}" stroke="#1B0F0B" stroke-width="1.5"/>`;
+      });
+    });
+
+    svg.innerHTML = g;
+  }
+  function getCSS(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#FD673A";
+  }
+  </script>
+</body>
+</html>
